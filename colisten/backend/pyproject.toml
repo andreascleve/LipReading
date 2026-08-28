@@ -1,0 +1,28 @@
+[project]
+name = "colisten"
+version = "0.1.0"
+description = "An LLM that listens to podcasts with you and remembers what you cared about"
+requires-python = ">=3.11"
+dependencies = []
+
+[project.optional-dependencies]
+# The model path. Without this the app runs, but only on extractive fallbacks.
+llm = ["anthropic>=1.0"]
+# The HTTP API consumed by the mobile client.
+server = ["fastapi>=0.115", "uvicorn>=0.30", "pydantic>=2.0"]
+# Ingestion from YouTube.
+youtube = ["yt-dlp>=2024.1"]
+dev = ["pytest>=8.0"]
+
+[project.scripts]
+colisten = "colisten.cli:main"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["colisten*"]
