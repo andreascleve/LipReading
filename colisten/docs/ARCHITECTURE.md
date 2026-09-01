@@ -1,5 +1,11 @@
 # Co-listen — architecture
 
+> **Scope note.** This is the full design. The shipped v1 scope is narrower and
+> is specified in [BUILD_BRIEF.md](../BUILD_BRIEF.md): text only, no speech
+> synthesis or recognition, web rather than native, and transcript-bearing
+> sources only. The voice section below is retained as the reasoning to revisit
+> if voice comes back later.
+
 ## The problem this is actually solving
 
 Listening to a good interview alone is frustrating in a specific way: the

@@ -12,9 +12,6 @@ class Speaker:
     name: str
     role: str = "guest"
     affiliation: str = ""
-    # Voice emulation is opt-in per speaker; see voice.py.
-    voice_consent: bool = False
-    voice_id: str | None = None
 
 
 @dataclass
@@ -39,6 +36,7 @@ class Episode:
     published_at: str = ""
     duration_s: float = 0.0
     source_url: str = ""
+    audio_url: str = ""
     speakers: dict[str, Speaker] = field(default_factory=dict)
     segments: list[Segment] = field(default_factory=list)
 

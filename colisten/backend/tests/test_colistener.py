@@ -1,27 +1,6 @@
 from colisten import colistener
 
 
-def test_sentence_chunks_splits_on_sentences():
-    out = list(colistener.sentence_chunks(iter(["Hello there. ", "How are you? Fine!"])))
-    assert out == ["Hello there.", "How are you?", "Fine!"]
-
-
-def test_sentence_chunks_does_not_split_abbreviations():
-    stream = iter(['Prof. Meier said the U.S. tariff was 0.75 percent. Then he stopped.'])
-    out = list(colistener.sentence_chunks(stream))
-    assert out == [
-        "Prof. Meier said the U.S. tariff was 0.75 percent.",
-        "Then he stopped.",
-    ]
-
-
-def test_sentence_chunks_handles_split_tokens():
-    """Tokens arrive mid-word from the model; chunking must not depend on
-    where the stream happens to break."""
-    out = list(colistener.sentence_chunks(iter(["One two", " three. Fo", "ur five."])))
-    assert out == ["One two three.", "Four five."]
-
-
 def test_ask_persists_both_turns(ingested, store):
     store.start_session("s1", ingested.id, "u1")
     text, ctx, timing = colistener.ask_text(

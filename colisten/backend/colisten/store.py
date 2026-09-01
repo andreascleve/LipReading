@@ -34,6 +34,7 @@ CREATE TABLE IF NOT EXISTS episodes (
     published_at TEXT,
     duration_s REAL,
     source_url TEXT,
+    audio_url TEXT,
     speakers_json TEXT,
     ingested_at TEXT
 );
@@ -152,10 +153,10 @@ class Store:
     def save_episode(self, ep: Episode) -> None:
         self.db.execute(
             "INSERT OR REPLACE INTO episodes"
-            " (id,title,show,published_at,duration_s,source_url,speakers_json,ingested_at)"
-            " VALUES (?,?,?,?,?,?,?,?)",
+            " (id,title,show,published_at,duration_s,source_url,audio_url,speakers_json,ingested_at)"
+            " VALUES (?,?,?,?,?,?,?,?,?)",
             (
-                ep.id, ep.title, ep.show, ep.published_at, ep.duration_s, ep.source_url,
+                ep.id, ep.title, ep.show, ep.published_at, ep.duration_s, ep.source_url, ep.audio_url,
                 json.dumps({k: vars(v) for k, v in ep.speakers.items()}), _now(),
             ),
         )
@@ -190,7 +191,8 @@ class Store:
         return Episode(
             id=row["id"], title=row["title"], show=row["show"] or "",
             published_at=row["published_at"] or "", duration_s=row["duration_s"] or 0.0,
-            source_url=row["source_url"] or "", speakers=speakers, segments=segs,
+            source_url=row["source_url"] or "", audio_url=row["audio_url"] or "",
+            speakers=speakers, segments=segs,
         )
 
     def list_episodes(self) -> list[dict]:

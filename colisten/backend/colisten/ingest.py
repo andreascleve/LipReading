@@ -89,7 +89,8 @@ def from_fixture(path: Path | str) -> Episode:
         id=episode_id, title=data["title"], show=data.get("show", ""),
         published_at=data.get("published_at", ""),
         duration_s=float(data.get("duration_s", 0)),
-        source_url=data.get("source_url", ""), speakers=speakers,
+        source_url=data.get("source_url", ""),
+        audio_url=data.get("audio_url", ""), speakers=speakers,
         segments=segments_from_raw(episode_id, data["segments"]),
     )
 
@@ -161,6 +162,7 @@ def from_audio(audio_path: Path, *, title: str, show: str = "", source_url: str 
     }
     return Episode(
         id=episode_id, title=title, show=show, source_url=source_url,
+        audio_url=source_url,
         duration_s=segments[-1].t_end if segments else 0.0,
         speakers=speakers, segments=segments,
     )

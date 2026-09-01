@@ -10,17 +10,24 @@ your last six arguments is the reason talking to them is worth anything.
 
 ## What is actually built
 
+**Building this from scratch?** [BUILD_BRIEF.md](BUILD_BRIEF.md) is a
+self-contained spec you can paste straight into a coding assistant. It is the
+authoritative v1 scope; everything below describes this reference
+implementation.
+
 | Piece | State |
 |---|---|
-| Transcript store, hybrid retrieval, spoiler guard | working, tested |
+| Transcript store, retrieval, spoiler guard | working, tested |
 | Research agent (themes → web-grounded briefings) | working; needs credentials for the model path |
-| Live co-listener (streaming, sentence-chunked for TTS) | working; needs credentials for the model path |
+| Live co-listener (streaming, text) | working; needs credentials for the model path |
 | Memory graph (extraction, merge, decay, cross-episode recall) | working, tested |
-| Voice consent gate | working, tested |
 | HTTP API | working |
-| Expo client (player, barge-in, graph view) | written, not run — needs `npm install` |
-| Audio ingestion (RSS/YouTube) | adapters written, not exercised |
-| ASR, TTS, on-device STT | seams defined, no vendor wired in |
+| Web client (player, graph view) | written, typechecks; not run against a live backend |
+| Audio ingestion (RSS) | adapter written, not exercised |
+| ASR / transcription | out of scope — v1 takes episodes that already have a transcript |
+
+v1 is **text only**: you type questions, it answers in text. No speech
+synthesis, no speech recognition, no voice cloning.
 
 Without Claude credentials everything still runs, on extractive fallbacks that
 work off the real transcript. They are labelled `[offline: extractive, no
@@ -51,8 +58,8 @@ python -m colisten.cli graph
 API and client:
 
 ```bash
-uvicorn colisten.api:app --reload      # backend
-cd ../mobile && npm install && npm start
+uvicorn colisten.api:app --reload           # backend on :8000
+cd ../web && npm install && npm run dev     # frontend on :5173, proxies /api
 ```
 
 Set `ANTHROPIC_API_KEY` (or run `ant auth login`) to switch from the extractive
@@ -64,12 +71,12 @@ fallbacks to the model.
 backend/colisten/
   ingest.py       sources → Episode (RSS, YouTube, local audio, fixtures)
   research.py     slow lane: themes → web-grounded briefings, at ingest time
-  retrieval.py    hybrid BM25 + vector retrieval, and the spoiler guard
-  colistener.py   fast lane: one streaming call, sentence-chunked for TTS
+  retrieval.py    BM25 + vector retrieval, and the spoiler guard
+  colistener.py   fast lane: one streaming call
   memory.py       session → knowledge graph, with decay and cross-episode recall
-  voice.py        TTS, and the consent gate on speaker emulation
   store.py        SQLite: transcripts, research, sessions, graph
-mobile/           Expo client: player, barge-in, graph view
+web/              Vite + React client: player, graph view
+BUILD_BRIEF.md    paste-able v1 spec
 docs/ARCHITECTURE.md
 ```
 

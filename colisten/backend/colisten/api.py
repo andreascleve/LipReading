@@ -14,7 +14,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 
-from . import colistener, memory, voice
+from . import colistener, memory
 from .config import CONFIG
 from .ingest import from_fixture, ingest
 from .store import Store
@@ -29,7 +29,6 @@ class AskRequest(BaseModel):
     session_id: str
     question: str
     playhead: float
-    emulate_speaker: str | None = None
 
 
 class SessionRequest(BaseModel):
@@ -55,7 +54,7 @@ def get_episode(episode_id: str) -> dict:
         raise HTTPException(404, "unknown episode")
     return {
         "id": ep.id, "title": ep.title, "show": ep.show,
-        "duration_s": ep.duration_s,
+        "audio_url": ep.audio_url, "duration_s": ep.duration_s,
         "speakers": {k: vars(v) for k, v in ep.speakers.items()},
         "segments": [
             {"t": s.t_start, "end": s.t_end, "speaker": s.speaker, "text": s.text}
@@ -86,15 +85,13 @@ def create_session(req: SessionRequest) -> dict:
 def ask(req: AskRequest) -> StreamingResponse:
     """Stream an answer as newline-delimited JSON.
 
-    Each line is one event: `meta` first (so the client can show retrieval
-    provenance immediately), then `sentence` events the client can hand
-    straight to TTS, then `done`.
+    Each line is one event: `meta` first (so the client can show what was
+    retrieved before the answer arrives), then `chunk` events, then `done`.
     """
     episode = store.get_episode(req.episode_id)
     if episode is None:
         raise HTTPException(404, "unknown episode")
 
-    voice_id, reason = voice.resolve_voice(episode, req.emulate_speaker)
     stream, ctx, timing = colistener.ask(
         store, episode,
         user_id=req.user_id, session_id=req.session_id,
@@ -103,8 +100,7 @@ def ask(req: AskRequest) -> StreamingResponse:
 
     def events():
         yield json.dumps({
-            "type": "meta", "voice_id": voice_id, "voice_reason": reason,
-            "context": ctx.stats(),
+            "type": "meta", "context": ctx.stats(),
             "sources": [
                 {"t": s.t_start, "speaker": s.speaker, "text": s.text[:160]}
                 for s in ctx.retrieved
@@ -114,8 +110,8 @@ def ask(req: AskRequest) -> StreamingResponse:
                 for n, prov in ctx.memories
             ],
         }) + "\n"
-        for sentence in colistener.sentence_chunks(stream):
-            yield json.dumps({"type": "sentence", "text": sentence}) + "\n"
+        for piece in stream:
+            yield json.dumps({"type": "chunk", "text": piece}) + "\n"
         yield json.dumps({
             "type": "done", "timing": timing,
             "resume_at": max(0.0, req.playhead - CONFIG.resume_rewind_s),

@@ -15,7 +15,7 @@ import sys
 import uuid
 from pathlib import Path
 
-from . import colistener, llm, memory, voice
+from . import colistener, llm, memory
 from .ingest import from_fixture, ingest
 from .store import Store
 
@@ -69,8 +69,8 @@ def cmd_ask(args) -> int:
     )
     print(f"\033[1mYou @ {fmt_time(playhead)}:\033[0m {args.question}\n")
     print("\033[1mCo-listener:\033[0m ", end="", flush=True)
-    for sentence in colistener.sentence_chunks(stream):
-        print(sentence, end=" ", flush=True)
+    for piece in stream:
+        print(piece, end="", flush=True)
     print(f"\n\n\033[2m{ctx.stats()} | {timing}\033[0m")
     print(f"\033[2msession: {session_id}\033[0m")
     return 0
@@ -122,27 +122,17 @@ def cmd_demo(args) -> int:
     print("\n\033[1m=== 2. Co-listening (fast lane) ===\033[0m")
     session_id = f"s_{uuid.uuid4().hex[:12]}"
     store.start_session(session_id, episode.id, user)
-    tts = voice.NullTTS()
-    voice.set_tts(tts)
-    voice_id, reason = voice.resolve_voice(episode, args.emulate)
-    print(f"\033[2mvoice: {voice_id} ({reason})\033[0m\n")
-
     for playhead, question in DEMO_QUESTIONS:
         stream, ctx, timing = colistener.ask(
             store, episode, user_id=user, session_id=session_id,
             question=question, playhead=playhead,
         )
         print(f"\033[1m You @ {fmt_time(playhead)}:\033[0m {question}")
-        print("\033[1m Co-listener:\033[0m")
-        audio_bytes = 0
-        for sentence in colistener.sentence_chunks(stream):
-            # Each sentence is synthesised as it arrives, so playback would
-            # start here rather than after the full reply.
-            audio_bytes += len(voice.get_tts().speak(sentence, voice_id))
-            print(f"   {sentence}", flush=True)
-        print(f"\033[2m   {ctx.stats()}\033[0m")
-        print(f"\033[2m   {timing} | ~{audio_bytes // 32000}s of speech\033[0m\n")
-        tts.spoken.clear()
+        print("\033[1m Co-listener:\033[0m ", end="", flush=True)
+        for piece in stream:
+            print(piece, end="", flush=True)
+        print(f"\n\033[2m   {ctx.stats()}\033[0m")
+        print(f"\033[2m   {timing}\033[0m\n")
 
     print("\033[1m=== 3. Consolidation (post-session) ===\033[0m")
     store.end_session(session_id)
@@ -190,7 +180,6 @@ def main(argv: list[str] | None = None) -> int:
 
     p = sub.add_parser("demo"); p.set_defaults(fn=cmd_demo)
     p.add_argument("--themes", type=int, default=6)
-    p.add_argument("--emulate", default=None, help="speaker key to emulate (consent-gated)")
 
     args = parser.parse_args(argv)
     logging.basicConfig(

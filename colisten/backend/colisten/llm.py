@@ -2,8 +2,8 @@
 
 Two entry points the rest of the app uses:
 
-  * ``stream_text``  - the fast lane. Streams tokens so TTS can start speaking
-    before the model has finished thinking.
+  * ``stream_text``  - the fast lane. Streams tokens so the answer starts
+    appearing before the model has finished.
   * ``json_call``    - structured extraction, used by the research and memory
     agents. Uses ``output_config.format`` so the response is guaranteed-valid
     JSON rather than something we have to regex out of prose.

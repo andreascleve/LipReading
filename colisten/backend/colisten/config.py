@@ -1,5 +1,5 @@
 """Central configuration. Everything is env-overridable so the same code runs
-offline (deterministic stubs, no network) and online (real Claude + real TTS)."""
+offline (deterministic stubs, no network) and online (real Claude)."""
 
 from __future__ import annotations
 

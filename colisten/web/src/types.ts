@@ -1,21 +1,12 @@
-export type Speaker = {
-  key: string;
-  name: string;
-  role: string;
-  affiliation: string;
-};
+export type Speaker = { name: string; role: string; affiliation: string };
 
-export type Segment = {
-  t: number;
-  end: number;
-  speaker: string;
-  text: string;
-};
+export type Segment = { t: number; end: number; speaker: string; text: string };
 
 export type Episode = {
   id: string;
   title: string;
   show: string;
+  audio_url?: string;
   duration_s: number;
   speakers: Record<string, Speaker>;
   segments: Segment[];
@@ -25,13 +16,11 @@ export type Episode = {
 export type AskEvent =
   | {
       type: "meta";
-      voice_id: string;
-      voice_reason: string;
       context: Record<string, number>;
       sources: { t: number; speaker: string; text: string }[];
       recalled: { label: string; stance: string; episodes: string[] }[];
     }
-  | { type: "sentence"; text: string }
+  | { type: "chunk"; text: string }
   | { type: "done"; timing: Record<string, number | string>; resume_at: number };
 
 export type GraphNode = {
@@ -41,15 +30,8 @@ export type GraphNode = {
   summary: string;
   stance: string;
   mentions: number;
-  interest: number;
   live_interest: number;
   episodes: string[];
 };
 
-export type GraphEdge = {
-  src: number;
-  dst: number;
-  kind: string;
-  weight: number;
-  evidence: string;
-};
+export type GraphEdge = { src: number; dst: number; kind: string; weight: number };

@@ -2,13 +2,11 @@
 
 Design constraints that shape everything here:
 
-1. **Latency.** The listener is in a car with their thumb on a button. First
-   audio has to start well under ~1.2s. So: no web search, no tool loop, no
-   second model call. Retrieval is local, the single Claude call streams, and
-   TTS starts on the first sentence boundary.
-2. **Brevity.** This is spoken, not read. Long answers are unlistenable and
-   they also blow the latency budget. The prompt enforces it and
-   ``sentence_chunks`` gives the TTS layer something to start on early.
+1. **Latency.** The answer has to start appearing while the reader is still
+   looking at the screen. So: no web search, no tool loop, no second model
+   call. Retrieval is local and the single Claude call streams.
+2. **Brevity.** Long answers blow the latency budget and nobody reads them
+   mid-episode. The prompt enforces it.
 3. **No spoilers.** The model only ever sees transcript up to the playhead.
    A co-listener who knows how the argument ends is not a co-listener.
 """
@@ -31,8 +29,8 @@ passenger seat who happens to know this field well.
 How you behave:
 - You have heard exactly what the user has heard, and nothing after it. Never \
 reference or hint at anything later in the episode, even if you can infer it.
-- Answer in 2-4 spoken sentences. This is being read aloud. No lists, no \
-headings, no markdown, no "great question".
+- Answer in 3-5 sentences. No lists, no headings, no markdown, no "great \
+question".
 - Refer to what was actually said, naturally, the way a person would: "when he \
 said the tariff is really monopsony power" - not "at 04:16 the guest states".
 - You have real opinions and you can disagree with the speakers, but say when \
@@ -105,59 +103,6 @@ def _messages(ctx: RetrievedContext, question: str) -> list[dict]:
         msgs.append({"role": turn.role, "content": turn.text})
     msgs.append({"role": "user", "content": question})
     return msgs
-
-
-# Periods that end an abbreviation, not a sentence. Splitting on these sends
-# half-clauses to the TTS engine, which sounds broken.
-ABBREVIATIONS = {
-    "prof", "dr", "mr", "mrs", "ms", "st", "vs", "etc", "eg", "ie", "fig",
-    "no", "al", "jr", "sr", "approx", "dept", "est", "inc", "ltd", "co",
-    "univ", "ed", "eds", "cf", "pp", "vol", "ch",
-}
-
-
-def _is_sentence_end(buf: str, i: int) -> bool:
-    ch = buf[i]
-    if ch not in ".?!":
-        return False
-    if i + 1 >= len(buf) or buf[i + 1] not in " \n":
-        return False
-    if ch != ".":
-        return True
-    # Initials and acronyms: "U.S.", "A. Smith" - the letter before is capital.
-    if i >= 1 and buf[i - 1].isupper():
-        return False
-    # A known abbreviation immediately before the period.
-    j = i - 1
-    while j >= 0 and buf[j].isalpha():
-        j -= 1
-    if buf[j + 1 : i].lower() in ABBREVIATIONS:
-        return False
-    # A decimal point, e.g. "0.75".
-    if i >= 1 and buf[i - 1].isdigit() and i + 2 < len(buf) and buf[i + 2].isdigit():
-        return False
-    return True
-
-
-def sentence_chunks(stream: Iterator[str]) -> Iterator[str]:
-    """Re-chunk a token stream into sentences.
-
-    TTS engines need at least a clause to produce natural prosody, but waiting
-    for the full response wastes most of the latency budget. Sentences are the
-    right unit: speak the first one while the rest is still generating.
-    """
-    buf = ""
-    for piece in stream:
-        buf += piece
-        while True:
-            cut = next((i + 1 for i in range(len(buf)) if _is_sentence_end(buf, i)), -1)
-            if cut == -1:
-                break
-            sentence, buf = buf[:cut].strip(), buf[cut:].lstrip()
-            if sentence:
-                yield sentence
-    if buf.strip():
-        yield buf.strip()
 
 
 def _offline_answer(ctx: RetrievedContext, question: str) -> Iterator[str]:
